@@ -485,3 +485,9 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Local IoT monitoring database
+data/*.db
+data/*.db-shm
+data/*.db-wal
+

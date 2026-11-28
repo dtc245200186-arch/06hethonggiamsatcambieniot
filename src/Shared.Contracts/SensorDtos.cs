@@ -29,7 +29,11 @@ public record SensorReadingDto(
     double Value,
     DateTime RecordedAt,
     bool IsAlert,
-    string? AlertMessage
+    string? AlertMessage,
+    string SensorName,
+    double MinThreshold,
+    double MaxThreshold,
+    string Severity
 );
 
 public record ApiError(string Code, string Message);

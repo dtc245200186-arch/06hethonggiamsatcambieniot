@@ -19,8 +19,12 @@ public class SensorReadingEntity
     public Guid SensorId { get; set; }
     public double Value { get; set; }
     public DateTime RecordedAt { get; set; }
+    public string SensorName { get; set; } = string.Empty;
+    public double MinThreshold { get; set; }
+    public double MaxThreshold { get; set; }
     public bool IsAlert { get; set; }
     public string? AlertMessage { get; set; }
+    public string Severity { get; set; } = "Normal";
 
     public SensorEntity? Sensor { get; set; }
 }

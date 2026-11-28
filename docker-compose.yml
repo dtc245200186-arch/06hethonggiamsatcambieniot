@@ -1,38 +1,15 @@
 services:
-  postgres:
-    image: postgres:17-alpine
-    container_name: iot-postgres
-    restart: unless-stopped
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB}
-    ports:
-      - "5433:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    networks:
-      - iot-network
-
   rabbitmq:
     image: rabbitmq:4-management-alpine
     container_name: iot-rabbitmq
     restart: unless-stopped
     environment:
-      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER}
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS}
+      RABBITMQ_DEFAULT_USER: iotdemo
+      RABBITMQ_DEFAULT_PASS: iotdemo-pass
     ports:
       - "5672:5672"
       - "15672:15672"
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
-    networks:
-      - iot-network
-
-networks:
-  iot-network:
-    driver: bridge
-
 volumes:
-  postgres_data:
   rabbitmq_data:
