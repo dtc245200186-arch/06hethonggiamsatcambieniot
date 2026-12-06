@@ -491,3 +491,6 @@ data/*.db
 data/*.db-shm
 data/*.db-wal
 
+# Local service and integration-test logs
+.runlogs/
+

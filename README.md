@@ -37,47 +37,97 @@ Chạy Sensor.Api tại `http://localhost:5277`:
 
 Reading gồm sensor ID/tên, thời điểm, giá trị, snapshot ngưỡng, trạng thái cảnh báo, thông điệp và severity.
 
-## Chạy nhanh
+## Chạy từng terminal
 
-Cần .NET 11 SDK và Docker Desktop. Mở terminal ở thư mục gốc repository.
+Cần .NET 11 SDK và Docker Desktop. Mở PowerShell tại thư mục gốc repository. Chạy RabbitMQ trước, rồi mở năm terminal riêng theo thứ tự dưới đây (mỗi tiến trình tiếp tục chạy ở terminal của nó):
 
-1. Khởi động RabbitMQ:
+**Terminal 1 — RabbitMQ**
 
-   ```powershell
-   docker compose up -d rabbitmq
-   ```
+```powershell
+docker compose up -d
+docker compose ps
+```
 
-   Management UI: `http://localhost:15672` (user `iotdemo`, password `iotdemo-pass`).
+Management UI: `http://localhost:15672` (user `iotdemo`, password `iotdemo-pass`); ứng dụng kết nối AMQP tại cổng `5672`.
 
-2. Mở bốn terminal riêng và chạy từng lệnh:
+**Terminal 2 — Sensor.Api** (`http://localhost:5277`)
 
-   ```powershell
-   dotnet run --project src/Sensor.Api
-   ```
+```powershell
+dotnet run --project src/Sensor.Api
+```
 
-   ```powershell
-   dotnet run --project src/Monitor.Worker
-   ```
+**Terminal 3 — Monitor.Worker**
 
-   ```powershell
-   dotnet run --project src/Notification.Service
-   ```
+```powershell
+dotnet run --project src/Monitor.Worker
+```
 
-   ```powershell
-   dotnet run --project src/Sensor.Simulator
-   ```
+Đợi log `Consuming sensor.readings and persisting to SQLite.`
 
-   Simulator in `sensorId=...`; lưu ID này để dùng cho dashboard. Có thể chạy thêm simulator trong terminal khác, mỗi instance sẽ đăng ký một sensor riêng. Có thể đổi URL API, tên và khu vực bằng tham số, ví dụ `dotnet run --project src/Sensor.Simulator -- http://localhost:5277 Temp-2 "Lab B"`.
+**Terminal 4 — Notification.Service** (`http://localhost:5062`, Hub `/hubs/notifications`)
 
-3. Mở ít nhất ba terminal dashboard:
+```powershell
+dotnet run --project src/Notification.Service
+```
 
-   ```powershell
-   dotnet run --project src/Dashboard.Client
-   ```
+**Terminal 5 — Sensor.Simulator**
 
-   Lặp lại lệnh trên trong terminal thứ hai và thứ ba. Mỗi cửa sổ là một SignalR connection độc lập. Hub mặc định là `http://localhost:5062/hubs/notifications`; có thể truyền URL Hub ở đối số đầu.
+```powershell
+dotnet run --project src/Sensor.Simulator
+```
 
-Database tự được tạo tại `data/iot-monitoring.db`. Sensor API chỉ trả latest/history sau khi Worker xử lý queue; vì thế có thể có một khoảng trễ ngắn sau `202 Accepted`.
+Terminal sẽ in `sensorId=...` và gửi mẫu mỗi 2 giây. Ghi lại GUID này để dùng trong lệnh API và dashboard.
+
+**Terminal 6 — Dashboard.Client**
+
+```powershell
+dotnet run --project src/Dashboard.Client
+```
+
+Trong dashboard nhập `watch <sensorId>` để nhận cảnh báo sensor đó. Có thể mở thêm terminal Dashboard.Client thứ hai/ba để xem broadcast realtime. API và Worker tự tạo/dùng chung `data/iot-monitoring.db`.
+
+Để chạy các tình huống thủ công độc lập với simulator, tạm dừng simulator bằng Ctrl+C trước khi gửi yêu cầu bên dưới.
+
+## Gọi API và chụp minh chứng
+
+Các lệnh sau dùng PowerShell, với API ở `http://localhost:5277`. Tạo sensor kiểm thử và giữ GUID trả về:
+
+```powershell
+$sensor = Invoke-RestMethod -Method Post -Uri 'http://localhost:5277/sensors' -ContentType 'application/json' -Body (@{ name = 'Lab-Manual'; type = 'Temperature'; location = 'Lab A'; minThreshold = 15; maxThreshold = 35 } | ConvertTo-Json)
+$id = $sensor.id
+$sensor | ConvertTo-Json -Depth 5
+```
+
+Gửi reading thường (`202 Accepted`, xử lý bất đồng bộ):
+
+```powershell
+Invoke-RestMethod -Method Post -Uri "http://localhost:5277/sensors/$id/readings" -ContentType 'application/json' -Body (@{ value = 22.5; recordedAt = [DateTime]::UtcNow.ToString('o') } | ConvertTo-Json)
+```
+
+Gửi reading vượt ngưỡng (`36` là `Warning` với ngưỡng `[15,35]`; `42.5` là `Critical`):
+
+```powershell
+Invoke-RestMethod -Method Post -Uri "http://localhost:5277/sensors/$id/readings" -ContentType 'application/json' -Body (@{ value = 36; recordedAt = [DateTime]::UtcNow.ToString('o') } | ConvertTo-Json)
+```
+
+Đợi Worker xử lý rồi truy vấn sensor, latest và lịch sử. `from`/`to` là UTC ISO 8601; lịch sử trả tối đa 500 bản ghi mới nhất:
+
+```powershell
+Invoke-RestMethod "http://localhost:5277/sensors/$id"
+Invoke-RestMethod "http://localhost:5277/sensors/$id/readings/latest"
+Invoke-RestMethod "http://localhost:5277/sensors/$id/readings?from=2026-01-01T00:00:00Z&to=2027-01-01T00:00:00Z"
+Invoke-RestMethod 'http://localhost:5277/sensors' | ConvertTo-Json -Depth 5
+```
+
+Chụp terminal API (HTTP), Worker (severity và `Consuming...`), Dashboard (`[READING]`/`[ALERT/Warning]`) và PowerShell (JSON response) để minh chứng end-to-end. `202 Accepted` chỉ xác nhận event đã được enqueue; latest/history chỉ có sau khi Worker lưu SQLite nên có thể cần đợi ngắn.
+
+Có thể chạy lại các tình huống API TN1–TN4 bằng một lệnh:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-tests.ps1
+```
+
+Script khởi động RabbitMQ, khởi động các service nếu endpoint chưa sẵn sàng, chạy TN1–TN4, in response/log liên quan và dừng tiến trình dịch vụ do chính script khởi chạy. TN4 dừng RabbitMQ ngắn rồi khởi động lại. Tham số `-KeepServices` giữ các service script đã mở để tiếp tục thử tay.
 
 ## Kiểm chứng đa client theo Thực hành 3.2
 
