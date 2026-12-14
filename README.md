@@ -21,6 +21,10 @@ Sensor.Simulator(s) -> Sensor.Api -> RabbitMQ(sensor.readings)
 
 `Warning` là reading vượt ngưỡng dưới/trên nhưng phần vượt nhỏ hơn 20% độ rộng khoảng `[MinThreshold, MaxThreshold]`. `Critical` là phần vượt bằng hoặc lớn hơn 20% độ rộng đó. Reading trong khoảng có severity `Normal`.
 
+## gRPC – Thực hành 5.2 trên đề tài IoT
+
+Đã bổ sung server/client gRPC .NET 10 với các RPC đăng ký sensor, gửi reading, lấy latest/history và kiểm tra threshold. gRPC được đặt trước Sensor API để API tiếp tục đưa readings vào RabbitMQ; Worker, SQLite, Notification.Service và Dashboard được giữ nguyên. Hướng dẫn chạy, kết quả kiểm thử đã thực hiện và phần cần broker để kiểm thử end-to-end nằm tại [src/Sensor.Grpc/README.md](src/Sensor.Grpc/README.md).
+
 ## API
 
 Chạy Sensor.Api tại `http://localhost:5277`:

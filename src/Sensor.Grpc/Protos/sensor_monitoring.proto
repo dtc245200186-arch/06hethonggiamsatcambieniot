@@ -1,0 +1,70 @@
+syntax = "proto3";
+
+option csharp_namespace = "Sensor.Grpc";
+package iot.monitoring.v1;
+
+service SensorMonitoring {
+  rpc RegisterSensor (RegisterSensorRequest) returns (SensorReply);
+  rpc SubmitReading (SubmitReadingRequest) returns (SubmitReadingReply);
+  rpc GetLatestReading (SensorRequest) returns (ReadingReply);
+  rpc GetReadingHistory (HistoryRequest) returns (ReadingHistoryReply);
+  rpc CheckThreshold (CheckThresholdRequest) returns (ThresholdReply);
+}
+
+message RegisterSensorRequest {
+  string name = 1;
+  string type = 2;
+  string location = 3;
+  double min_threshold = 4;
+  double max_threshold = 5;
+}
+message SensorReply {
+  string id = 1;
+  string name = 2;
+  string type = 3;
+  string location = 4;
+  double min_threshold = 5;
+  double max_threshold = 6;
+  string created_at_utc = 7;
+}
+message SubmitReadingRequest {
+  string sensor_id = 1;
+  double value = 2;
+  string recorded_at_utc = 3;
+}
+message SubmitReadingReply {
+  string correlation_id = 1;
+  string status = 2;
+  bool exceeds_threshold = 3;
+  string severity = 4;
+  double min_threshold = 5;
+  double max_threshold = 6;
+}
+message SensorRequest { string sensor_id = 1; int32 delay_ms = 2; }
+message HistoryRequest {
+  string sensor_id = 1;
+  string from_utc = 2;
+  string to_utc = 3;
+  int32 limit = 4;
+}
+message ReadingReply {
+  string id = 1;
+  string sensor_id = 2;
+  double value = 3;
+  string recorded_at_utc = 4;
+  bool is_alert = 5;
+  string alert_message = 6;
+  string sensor_name = 7;
+  double min_threshold = 8;
+  double max_threshold = 9;
+  string severity = 10;
+}
+message ReadingHistoryReply { repeated ReadingReply readings = 1; }
+message CheckThresholdRequest { string sensor_id = 1; double value = 2; }
+message ThresholdReply {
+  bool exceeds_threshold = 1;
+  string severity = 2;
+  double min_threshold = 3;
+  double max_threshold = 4;
+  string message = 5;
+}

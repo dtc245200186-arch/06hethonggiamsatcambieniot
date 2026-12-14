@@ -4,6 +4,8 @@
     <Project Path="src/Monitor.Worker/Monitor.Worker.csproj" />
     <Project Path="src/Notification.Service/Notification.Service.csproj" />
     <Project Path="src/Sensor.Api/Sensor.Api.csproj" />
+    <Project Path="src/Sensor.Grpc/Sensor.Grpc.csproj" />
+    <Project Path="src/Sensor.Grpc.Client/Sensor.Grpc.Client.csproj" />
     <Project Path="src/Sensor.Simulator/Sensor.Simulator.csproj" />
     <Project Path="src/Shared.Contracts/Shared.Contracts.csproj" />
   </Folder>
